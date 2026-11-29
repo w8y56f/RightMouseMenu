@@ -1,7 +1,10 @@
 import AppKit
 import ApplicationServices
+import CryptoKit
 
 enum MenuActions {
+    private static let digestQueue = DispatchQueue(label: "RightMouseMenu.file-digests")
+    @MainActor private static let digestProgress = DigestProgressPanel()
     @MainActor
     static func perform(_ request: FinderRequest) {
         guard request.directory.isFileURL, request.items.allSatisfy(\.isFileURL) else { return }
@@ -22,12 +25,110 @@ enum MenuActions {
                 if let ext = promptForFileExtension() {
                     try createFile(in: request.directory, extension: ext, useTemplate: false)
                 }
+            case "symbolic-link", "hard-link":
+                guard request.items.count == 1, let source = request.items.first else { return }
+                try createLink(to: source, hard: parts[0] == "hard-link")
+            case "md5", "sha1":
+                guard (1...ContextCommand.digestFileLimit).contains(request.items.count) else { return }
+                copyDigests(of: request.items, md5: parts[0] == "md5")
+            case "airdrop":
+                guard !request.items.isEmpty else { return }
+                guard let service = NSSharingService(named: .sendViaAirDrop),
+                      service.canPerform(withItems: request.items) else {
+                    throw failure("AirDrop is unavailable for the selected items.")
+                }
+                NSApp.activate()
+                service.perform(withItems: request.items)
             case "open", "tab":
                 guard parts.count == 2 else { return }
                 try open(String(parts[1]), tab: parts[0] == "tab", directory: request.directory, items: request.items)
             default: return
             }
         } catch { report(error) }
+    }
+
+    private static func copyDigests(of sources: [URL], md5: Bool) {
+        digestQueue.async {
+            let id = UUID()
+            DispatchQueue.main.async {
+                digestProgress.begin(id, md5: md5)
+            }
+            do {
+                let lines = try sources.enumerated().map { index, source in
+                    DispatchQueue.main.async {
+                        digestProgress.update(id, filename: source.lastPathComponent,
+                                              index: index + 1, total: sources.count)
+                    }
+                    do {
+                        let digest = md5
+                            ? try fileDigest(of: source, using: Insecure.MD5())
+                            : try fileDigest(of: source, using: Insecure.SHA1())
+                        return "\(source.lastPathComponent) \(digest)"
+                    } catch {
+                        let message = String(format: SharedSettings.localized("Could not calculate the checksum for “%@”."), source.lastPathComponent)
+                        throw NSError(domain: "RightMouseMenu", code: 1, userInfo: [
+                            NSLocalizedDescriptionKey: message,
+                            NSLocalizedFailureReasonErrorKey: error.localizedDescription
+                        ])
+                    }
+                }
+                let clipboardText = lines.joined(separator: "\n")
+                DispatchQueue.main.async {
+                    NSPasteboard.general.clearContents()
+                    let copied = NSPasteboard.general.setString(clipboardText, forType: .string)
+                    digestProgress.finish(id, copied: copied)
+                    if !copied { report(failure("Could not copy the checksums to the clipboard.")) }
+                }
+            } catch {
+                DispatchQueue.main.async { digestProgress.finish(id, copied: false) }
+                report(error)
+            }
+        }
+    }
+
+    private static func fileDigest<H: HashFunction>(of source: URL, using hasher: H) throws -> String {
+        guard LinkSource.mode(at: source) == S_IFREG else {
+            throw failure("The selected file is unavailable or is not a regular file.")
+        }
+        let file = try FileHandle(forReadingFrom: source)
+        defer { try? file.close() }
+        var hasher = hasher
+        while let chunk = try file.read(upToCount: 1024 * 1024), !chunk.isEmpty {
+            hasher.update(data: chunk)
+        }
+        return hasher.finalize().map { String(format: "%02x", Int($0)) }.joined()
+    }
+
+    @MainActor
+    private static func createLink(to source: URL, hard: Bool) throws {
+        let panel = NSSavePanel()
+        panel.title = (hard ? ContextCommand.hardLink : .symbolicLink).title()
+        panel.prompt = SharedSettings.localized("Create")
+        panel.directoryURL = source.deletingLastPathComponent()
+        panel.nameFieldStringValue = source.lastPathComponent + " " + SharedSettings.localized(hard ? "Hard Link" : "Symbolic Link")
+
+        NSApp.activate()
+        while panel.runModal() == .OK, let destination = panel.url {
+            guard let mode = LinkSource.mode(at: source),
+                  mode == S_IFREG || (!hard && mode == S_IFDIR) else {
+                throw failure("The source is no longer available or cannot be linked.")
+            }
+            let result = hard ? link(source.path, destination.path) : symlink(source.path, destination.path)
+            if result == 0 {
+                NSWorkspace.shared.activateFileViewerSelecting([destination])
+                return
+            }
+            let code = errno
+            if code == EEXIST {
+                let alert = NSAlert(error: failure("An item with that name already exists. Choose another name."))
+                alert.runModal()
+                continue
+            }
+            if hard && code == EXDEV {
+                throw failure("A hard link must be created on the same file system as the source.")
+            }
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(code), userInfo: [NSFilePathErrorKey: destination.path])
+        }
     }
 
     @MainActor
@@ -202,4 +303,93 @@ enum MenuActions {
     private static func literal(_ value: String) -> String {
         "\"" + value.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
     }
+}
+
+@MainActor
+private final class DigestProgressPanel {
+    private let panel = NSPanel(
+        contentRect: NSRect(x: 0, y: 0, width: 370, height: 112),
+        styleMask: [.titled, .nonactivatingPanel], backing: .buffered, defer: false
+    )
+    private let spinner = NSProgressIndicator()
+    private let heading = NSTextField(labelWithString: "")
+    private let filename = NSTextField(labelWithString: "")
+    private let count = NSTextField(labelWithString: "")
+    private var activeRequest: UUID?
+
+    init() {
+        panel.title = "RightMouseMenu"
+        panel.level = .floating
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
+        spinner.style = .spinning
+        spinner.controlSize = .small
+        spinner.translatesAutoresizingMaskIntoConstraints = false
+        heading.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
+        filename.lineBreakMode = .byTruncatingMiddle
+        count.textColor = .secondaryLabelColor
+
+        let labels = NSStackView(views: [heading, filename, count])
+        labels.orientation = .vertical
+        labels.alignment = .leading
+        labels.spacing = 4
+        labels.translatesAutoresizingMaskIntoConstraints = false
+        let content = NSView()
+        panel.contentView = content
+        content.addSubview(spinner)
+        content.addSubview(labels)
+        NSLayoutConstraint.activate([
+            spinner.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 18),
+            spinner.widthAnchor.constraint(equalToConstant: 16),
+            spinner.heightAnchor.constraint(equalToConstant: 16),
+            spinner.centerYAnchor.constraint(equalTo: heading.centerYAnchor),
+            labels.leadingAnchor.constraint(equalTo: spinner.trailingAnchor, constant: 12),
+            labels.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -18),
+            labels.topAnchor.constraint(equalTo: content.topAnchor, constant: 18),
+            filename.widthAnchor.constraint(lessThanOrEqualTo: labels.widthAnchor)
+        ])
+    }
+
+    func begin(_ id: UUID, md5: Bool) {
+        panel.orderOut(nil)
+        activeRequest = id
+        heading.stringValue = SharedSettings.localized(md5 ? "Calculating MD5…" : "Calculating SHA-1…")
+        filename.stringValue = ""
+        count.stringValue = ""
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self, activeRequest == id else { return }
+            spinner.startAnimation(nil)
+            panel.center()
+            panel.orderFrontRegardless()
+        }
+    }
+
+    func update(_ id: UUID, filename name: String, index: Int, total: Int) {
+        guard activeRequest == id else { return }
+        filename.stringValue = name
+        count.stringValue = total > 1
+            ? String(format: SharedSettings.localized("Processing %d of %d"), index, total)
+            : ""
+    }
+
+    func finish(_ id: UUID, copied: Bool) {
+        guard activeRequest == id else { return }
+        activeRequest = nil
+        spinner.stopAnimation(nil)
+        guard copied, panel.isVisible else {
+            panel.orderOut(nil)
+            return
+        }
+        heading.stringValue = SharedSettings.localized("Copied to Clipboard")
+        filename.stringValue = ""
+        count.stringValue = ""
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self, activeRequest == nil, completionRequest == id else { return }
+            panel.orderOut(nil)
+        }
+        completionRequest = id
+    }
+
+    private var completionRequest: UUID?
 }

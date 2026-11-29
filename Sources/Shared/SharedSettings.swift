@@ -46,8 +46,14 @@ enum ContextCommand: String, CaseIterable {
     case tabbyTab = "menu.tabby.tab"
     case fullPath = "menu.fullPath"
     case fileInfo = "menu.fileInfo"
+    case symbolicLink = "menu.symbolicLink"
+    case hardLink = "menu.hardLink"
+    case md5 = "menu.md5"
+    case sha1 = "menu.sha1"
+    case airDrop = "menu.airDrop"
 
     static let orderKey = "contextMenuOrder"
+    static let digestFileLimit = 10
 
     static func ordered(_ preference: String) -> [Self] {
         var remaining = allCases
@@ -71,7 +77,8 @@ enum ContextCommand: String, CaseIterable {
 
     var defaultEnabled: Bool {
         switch self {
-        case .iterm, .itermTab, .tabby, .tabbyTab: false
+        case .iterm, .itermTab, .tabby, .tabbyTab,
+             .fileInfo, .symbolicLink, .hardLink, .md5, .sha1, .airDrop: false
         default: true
         }
     }
@@ -91,9 +98,22 @@ enum ContextCommand: String, CaseIterable {
         case .newFile: "Show New File menu"
         case .vscode: "Open with Visual Studio Code"
         case .fullPath: "Copy Full Path"
+        case .symbolicLink: "Create Symbolic Link"
+        case .hardLink: "Create Hard Link"
+        case .md5: "Copy MD5"
+        case .sha1: "Copy SHA-1"
+        case .airDrop: "AirDrop"
         default: "File Information"
         }
         return SharedSettings.localized(key, language: language)
+    }
+}
+
+enum LinkSource {
+    static func mode(at url: URL) -> mode_t? {
+        var metadata = stat()
+        guard url.isFileURL, lstat(url.path, &metadata) == 0 else { return nil }
+        return metadata.st_mode & S_IFMT
     }
 }
 

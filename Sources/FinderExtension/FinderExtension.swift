@@ -18,10 +18,17 @@ final class FinderExtension: FIFinderSync {
         let controller = FIFinderSyncController.default()
         let target = controller.targetedURL()
         let selected = menuKind == .contextualMenuForItems ? (controller.selectedItemURLs() ?? []) : []
-        guard let first = target ?? selected.first else { return nil }
-        let isDirectory = first.hasDirectoryPath || (try? first.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
-        let directory = isDirectory ? first : first.deletingLastPathComponent()
-        let context = MenuContext(directory: directory, items: selected.isEmpty ? [first] : selected)
+        let context = (target ?? selected.first).map { first in
+            let isDirectory = first.hasDirectoryPath || (try? first.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+            let directory = isDirectory ? first : first.deletingLastPathComponent()
+            return MenuContext(directory: directory, items: selected.isEmpty ? [first] : selected)
+        }
+        let modes = selected.map(LinkSource.mode(at:))
+        let selectedMode = modes.count == 1 ? modes[0] : nil
+        let canCopyDigests = (1...ContextCommand.digestFileLimit).contains(modes.count)
+            && modes.allSatisfy { $0 == S_IFREG }
+        let canAirDrop = !modes.isEmpty && modes.allSatisfy { $0 == S_IFREG || $0 == S_IFDIR }
+        let canShowInfo = context?.items.allSatisfy { LinkSource.mode(at: $0) != nil } == true
 
         let menu = NSMenu(title: "RightMouseMenu")
         menu.autoenablesItems = false
@@ -31,15 +38,28 @@ final class FinderExtension: FIFinderSync {
             let title = command.title()
             switch command {
             case .newFile:
-                if selected.count <= 1 { addNewFiles(to: menu, context: context) }
+                if let context, selected.count <= 1 { addNewFiles(to: menu, context: context) }
             case .vscode:
+                guard let context else { continue }
                 add(menu, title, "open:com.microsoft.VSCode", context, icon: "chevron.left.forwardslash.chevron.right")
             case .fullPath:
+                guard let context else { continue }
                 add(menu, title, "copy", context, icon: "document.on.clipboard")
             case .fileInfo:
-                add(menu, title, "info", context, icon: "info.circle")
+                add(menu, title, "info", context, icon: "info.circle", enabled: canShowInfo)
+            case .symbolicLink, .hardLink:
+                let canCreateLink = selectedMode == S_IFREG
+                    || (command == .symbolicLink && selectedMode == S_IFDIR)
+                add(menu, title, command == .hardLink ? "hard-link" : "symbolic-link",
+                    context, icon: command == .hardLink ? "link" : "arrow.up.right.square",
+                    enabled: canCreateLink)
+            case .md5, .sha1:
+                add(menu, title, command == .md5 ? "md5" : "sha1", context, icon: "number",
+                    enabled: canCopyDigests)
+            case .airDrop:
+                add(menu, title, "airdrop", context, icon: "airdrop", enabled: canAirDrop)
             default:
-                guard let app = command.terminalApp,
+                guard let context, let app = command.terminalApp,
                       NSWorkspace.shared.urlForApplication(withBundleIdentifier: app.bundle) != nil else { continue }
                 add(menu, title, (command.isTab ? "tab:" : "open:") + app.bundle, context, icon: "terminal")
             }
@@ -91,15 +111,31 @@ final class FinderExtension: FIFinderSync {
         let items: [URL]
     }
 
-    private func add(_ menu: NSMenu, _ title: String, _ action: String, _ context: MenuContext, icon: String) {
+    private func add(_ menu: NSMenu, _ title: String, _ action: String, _ context: MenuContext?, icon: String, enabled: Bool = true) {
+        let enabled = enabled && context != nil
         let label = SharedSettings.localized(title)
-        let item = NSMenuItem(title: label, action: #selector(performAction(_:)), keyEquivalent: "")
-        item.target = self
-        // Finder sends the menu item's tag back to the extension.
-        menuRequests.append(FinderRequest(action: action, directory: context.directory, items: context.items))
-        item.tag = menuRequests.count
-        if SharedSettings.enabled("newFileIcons") {
-            item.image = NSImage(systemSymbolName: icon, accessibilityDescription: label)
+        let item = NSMenuItem(title: label, action: enabled ? #selector(performAction(_:)) : nil, keyEquivalent: "")
+        item.isEnabled = enabled
+        if enabled, let context {
+            item.target = self
+            // Finder sends the menu item's tag back to the extension.
+            menuRequests.append(FinderRequest(action: action, directory: context.directory, items: context.items))
+            item.tag = menuRequests.count
+        }
+        if SharedSettings.enabled("newFileIcons"),
+           let image = NSImage(systemSymbolName: icon, accessibilityDescription: label) {
+            if enabled {
+                item.image = image
+            } else {
+                // Finder preserves the symbol's palette without applying the title's disabled color.
+                let foreground = NSColor.disabledControlTextColor.withAlphaComponent(1)
+                let color = NSColor.windowBackgroundColor.blended(withFraction: 0.30, of: foreground)
+                    ?? NSColor(white: 0.68, alpha: 1)
+                let configuration = NSImage.SymbolConfiguration(paletteColors: [color])
+                let disabledImage = image.withSymbolConfiguration(configuration)
+                disabledImage?.isTemplate = false
+                item.image = disabledImage
+            }
         }
         menu.addItem(item)
     }
