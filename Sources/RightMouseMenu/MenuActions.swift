@@ -39,6 +39,11 @@ enum MenuActions {
                 }
                 NSApp.activate()
                 service.perform(withItems: request.items)
+            case "port-lookup":
+                PortLookupWindow.show()
+            case "file-usage":
+                guard request.items.count == 1, let source = request.items.first else { return }
+                try FileUsageWindow.show(source)
             case "open", "tab":
                 guard parts.count == 2 else { return }
                 try open(String(parts[1]), tab: parts[0] == "tab", directory: request.directory, items: request.items)

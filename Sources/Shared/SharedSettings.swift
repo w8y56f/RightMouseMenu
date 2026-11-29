@@ -51,6 +51,8 @@ enum ContextCommand: String, CaseIterable {
     case md5 = "menu.md5"
     case sha1 = "menu.sha1"
     case airDrop = "menu.airDrop"
+    case portLookup = "menu.portLookup"
+    case fileUsage = "menu.fileUsage"
 
     static let orderKey = "contextMenuOrder"
     static let digestFileLimit = 10
@@ -78,7 +80,7 @@ enum ContextCommand: String, CaseIterable {
     var defaultEnabled: Bool {
         switch self {
         case .iterm, .itermTab, .tabby, .tabbyTab,
-             .fileInfo, .symbolicLink, .hardLink, .md5, .sha1, .airDrop: false
+             .fileInfo, .symbolicLink, .hardLink, .md5, .sha1, .airDrop, .portLookup, .fileUsage: false
         default: true
         }
     }
@@ -103,6 +105,8 @@ enum ContextCommand: String, CaseIterable {
         case .md5: "Copy MD5"
         case .sha1: "Copy SHA-1"
         case .airDrop: "AirDrop"
+        case .portLookup: "Look Up Port…"
+        case .fileUsage: "Look Up File Usage…"
         default: "File Information"
         }
         return SharedSettings.localized(key, language: language)

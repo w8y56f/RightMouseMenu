@@ -58,6 +58,12 @@ final class FinderExtension: FIFinderSync {
                     enabled: canCopyDigests)
             case .airDrop:
                 add(menu, title, "airdrop", context, icon: "airplay.audio", enabled: canAirDrop)
+            case .portLookup:
+                let lookupContext = MenuContext(directory: URL(fileURLWithPath: "/"), items: [])
+                add(menu, title, "port-lookup", lookupContext, icon: "network")
+            case .fileUsage:
+                add(menu, title, "file-usage", context, icon: "doc.text.magnifyingglass",
+                    enabled: selectedMode == S_IFREG)
             default:
                 guard let context, let app = command.terminalApp,
                       NSWorkspace.shared.urlForApplication(withBundleIdentifier: app.bundle) != nil else { continue }
