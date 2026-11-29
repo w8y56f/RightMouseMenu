@@ -57,7 +57,7 @@ final class FinderExtension: FIFinderSync {
                 add(menu, title, command == .md5 ? "md5" : "sha1", context, icon: "number",
                     enabled: canCopyDigests)
             case .airDrop:
-                add(menu, title, "airdrop", context, icon: "airdrop", enabled: canAirDrop)
+                add(menu, title, "airdrop", context, icon: "airplay.audio", enabled: canAirDrop)
             default:
                 guard let context, let app = command.terminalApp,
                       NSWorkspace.shared.urlForApplication(withBundleIdentifier: app.bundle) != nil else { continue }
