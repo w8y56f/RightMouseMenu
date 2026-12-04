@@ -54,6 +54,9 @@ leaves it out. The script prints `Version <v> (<commit>)`: confirm there is no `
 
 ## 4. Publish
 
+Publish a full GitHub Release. Omit `--prerelease` and verify that `isPrerelease` and `isDraft` are both false
+with `gh release view v<version> --json isPrerelease,isDraft,url,assets`.
+
 ```sh
 gh release create v<version> .build/release/RightMouseMenu-<version>-universal.dmg \
   --target "$(git rev-parse HEAD)" --title "RightMouseMenu <version>" --notes-file <notes>

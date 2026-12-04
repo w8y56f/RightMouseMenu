@@ -29,6 +29,9 @@ struct SettingsRootView: View {
     @State private var loginError: String?
     @State private var extensionEnabled: Bool?
     @State private var automationStatus: [String: OSStatus] = [:]
+    @State private var accessibilityAllowed = AXIsProcessTrusted()
+    @State private var showAccessibilityRestart = false
+    @State private var accessibilityRequested = false
     @State private var selection: SettingsTab = .general
 
     private func localized(_ key: String) -> String {
@@ -62,6 +65,12 @@ struct SettingsRootView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .navigationTitle(localized(selection.title))
+        .alert(localized("Accessibility access granted"), isPresented: $showAccessibilityRestart) {
+            Button(localized("Quit and Reopen")) { restartApp() }
+            Button(localized("Later"), role: .cancel) {}
+        } message: {
+            Text(String(format: localized("Reopen %@ to use the hidden files menu with the new permission."), RightMouseMenuApp.displayName))
+        }
         // The Dock icon shows only while this window is open, unless the user turns that off.
         .onAppear {
             NSApp.setActivationPolicy(.regular)
@@ -72,6 +81,7 @@ struct SettingsRootView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             loginStatus = SMAppService.mainApp.status
+            refreshAccessibility()
         }
         // preferredColorScheme(nil) does not fully restore the system appearance after an explicit one.
         .onAppear { Self.apply(appearance) }
@@ -172,6 +182,43 @@ struct SettingsRootView: View {
             }
 
             Section {
+                HStack {
+                    Label(localized(accessibilityAllowed ? "Allowed" : "Not authorized"),
+                          systemImage: accessibilityAllowed ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                        .foregroundStyle(accessibilityAllowed ? Color.green : Color.orange)
+                    Spacer()
+                    if !accessibilityAllowed {
+                        Button(localized(accessibilityRequested ? "Open Accessibility Settings" : "Grant Access…")) {
+                            if accessibilityRequested {
+                                openPrivacySettings("Accessibility")
+                            } else {
+                                accessibilityRequested = true
+                                let options = ["AXTrustedCheckOptionPrompt": true] as CFDictionary
+                                _ = AXIsProcessTrustedWithOptions(options)
+                                openPrivacySettings("Accessibility")
+                            }
+                        }
+                    }
+                }
+            } header: {
+                Text(localized("Accessibility"))
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(String(format: localized("Allow %@ in Accessibility to use the hidden files menu."), RightMouseMenuApp.displayName))
+                    #if DEV
+                    if !accessibilityAllowed {
+                        Text(localized("If an older development build is already enabled, remove its entry and add the current app."))
+                        Button(localized("Show Current App in Finder")) {
+                            NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+                        }
+                    }
+                    #endif
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+
+            Section {
                 ForEach(installedAutomationTargets, id: \.bundleID) { target in
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
@@ -193,6 +240,7 @@ struct SettingsRootView: View {
         .formStyle(.grouped)
         .task {
             while !Task.isCancelled {
+                refreshAccessibility()
                 extensionEnabled = await Task.detached { Self.finderExtensionEnabled() }.value
                 for target in Self.automationTargets {
                     let id = target.bundleID
@@ -226,6 +274,39 @@ struct SettingsRootView: View {
                     automationStatus[id] = await Task.detached { MenuActions.automationStatus(id, prompt: true) }.value
                 }
             }
+        }
+    }
+
+    private func refreshAccessibility() {
+        let allowed = AXIsProcessTrusted()
+        if allowed && !accessibilityAllowed {
+            showAccessibilityRestart = true
+        } else if !allowed {
+            showAccessibilityRestart = false
+        }
+        accessibilityAllowed = allowed
+    }
+
+    private func restartApp() {
+        let relaunch = Process()
+        relaunch.executableURL = URL(fileURLWithPath: "/bin/sh")
+        relaunch.arguments = [
+            "-c",
+            """
+            for attempt in $(/usr/bin/seq 1 100); do
+                if ! kill -0 "$1" 2>/dev/null; then
+                    exec /usr/bin/open -n "$2"
+                fi
+                /bin/sleep 0.1
+            done
+            """,
+            "relaunch", String(ProcessInfo.processInfo.processIdentifier), Bundle.main.bundlePath
+        ]
+        do {
+            try relaunch.run()
+            NSApp.terminate(nil)
+        } catch {
+            MenuActions.report(error)
         }
     }
 

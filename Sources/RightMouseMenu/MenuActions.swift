@@ -1,5 +1,6 @@
 import AppKit
 import ApplicationServices
+import Carbon.HIToolbox
 import CryptoKit
 
 enum MenuActions {
@@ -39,6 +40,8 @@ enum MenuActions {
                 }
                 NSApp.activate()
                 service.perform(withItems: request.items)
+            case "toggle-hidden-files":
+                try toggleHiddenFiles()
             case "port-lookup":
                 PortLookupWindow.show()
             case "file-usage":
@@ -50,6 +53,24 @@ enum MenuActions {
             default: return
             }
         } catch { report(error) }
+    }
+
+    private static func toggleHiddenFiles() throws {
+        guard let finder = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first else {
+            throw failure("Finder is unavailable.")
+        }
+        guard CGPreflightPostEventAccess() else {
+            throw failure("Open RightMouseMenu Settings → Permissions to grant Accessibility access for the hidden files menu.")
+        }
+        let key = CGKeyCode(kVK_ANSI_Period)
+        guard let down = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: true),
+              let up = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: false) else {
+            throw failure("Could not send the hidden files shortcut to Finder.")
+        }
+        for event in [down, up] {
+            event.flags = [.maskCommand, .maskShift]
+            event.postToPid(finder.processIdentifier)
+        }
     }
 
     private static func copyDigests(of sources: [URL], md5: Bool) {

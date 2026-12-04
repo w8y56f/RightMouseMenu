@@ -148,3 +148,21 @@
 "Could not request that the process exit." = "无法请求进程退出。";
 "The process exited." = "进程已退出。";
 "Exit requested. The process is still running." = "已请求退出，进程仍在运行。";
+
+"Toggle Hidden Files" = "切换隐藏文件显示";
+"Show Hidden Files" = "显示隐藏文件";
+"Hide Hidden Files" = "关闭隐藏文件显示";
+"Finder is unavailable." = "Finder 当前不可用。";
+"Open RightMouseMenu Settings → Permissions to grant Accessibility access for the hidden files menu." = "请打开 RightMouseMenu 的「设置 → 权限」，为隐藏文件菜单授予辅助功能权限。";
+"Could not send the hidden files shortcut to Finder." = "无法向 Finder 发送切换隐藏文件显示的快捷键。";
+
+"Accessibility" = "辅助功能";
+"Not authorized" = "未授权";
+"Grant Access…" = "去授权…";
+"Allow %@ in Accessibility to use the hidden files menu." = "请在辅助功能中允许 %@ 使用隐藏文件菜单。";
+"If an older development build is already enabled, remove its entry and add the current app." = "如果旧开发版已开启，请移除旧条目，再添加当前应用。";
+"Show Current App in Finder" = "在 Finder 中显示当前应用";
+"Accessibility access granted" = "已获得辅助功能权限";
+"Quit and Reopen" = "退出并重新打开";
+"Later" = "稍后";
+"Reopen %@ to use the hidden files menu with the new permission." = "重新打开 %@ 后，即可使用新授权的隐藏文件菜单。";

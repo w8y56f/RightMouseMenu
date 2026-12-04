@@ -431,7 +431,7 @@ fi
 				<key>INFOPLIST_KEY_LSApplicationCategoryType</key>
 				<string>public.app-category.utilities</string>
 				<key>MARKETING_VERSION</key>
-				<string>0.3.0</string>
+				<string>1.0.0</string>
 				<key>CURRENT_PROJECT_VERSION</key>
 				<string>1</string>
 				<key>CODE_SIGN_ENTITLEMENTS</key>
@@ -485,7 +485,7 @@ fi
 				<key>INFOPLIST_KEY_LSApplicationCategoryType</key>
 				<string>public.app-category.utilities</string>
 				<key>MARKETING_VERSION</key>
-				<string>0.3.0</string>
+				<string>1.0.0</string>
 				<key>CURRENT_PROJECT_VERSION</key>
 				<string>1</string>
 				<key>CODE_SIGN_ENTITLEMENTS</key>
@@ -547,7 +547,7 @@ fi
 				<key>SKIP_INSTALL</key>
 				<string>YES</string>
 				<key>MARKETING_VERSION</key>
-				<string>0.3.0</string>
+				<string>1.0.0</string>
 				<key>CURRENT_PROJECT_VERSION</key>
 				<string>1</string>
 				<key>RMM_DISPLAY_NAME</key>
@@ -593,7 +593,7 @@ fi
 				<key>SKIP_INSTALL</key>
 				<string>YES</string>
 				<key>MARKETING_VERSION</key>
-				<string>0.3.0</string>
+				<string>1.0.0</string>
 				<key>CURRENT_PROJECT_VERSION</key>
 				<string>1</string>
 				<key>RMM_DISPLAY_NAME</key>

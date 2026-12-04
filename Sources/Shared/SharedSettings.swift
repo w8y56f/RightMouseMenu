@@ -1,3 +1,4 @@
+import CoreFoundation
 import Foundation
 
 public enum SharedSettings {
@@ -35,6 +36,14 @@ extension SharedSettings {
     }
 }
 
+enum FinderHiddenFiles {
+    static var isVisible: Bool {
+        let domain = "com.apple.finder" as CFString
+        CFPreferencesAppSynchronize(domain)
+        return CFPreferencesGetAppBooleanValue("AppleShowAllFiles" as CFString, domain, nil)
+    }
+}
+
 enum ContextCommand: String, CaseIterable {
     case newFile = "newFileEnabled"
     case vscode = "menu.vscode"
@@ -53,6 +62,7 @@ enum ContextCommand: String, CaseIterable {
     case airDrop = "menu.airDrop"
     case portLookup = "menu.portLookup"
     case fileUsage = "menu.fileUsage"
+    case hiddenFiles = "menu.hiddenFiles"
 
     static let orderKey = "contextMenuOrder"
     static let digestFileLimit = 10
@@ -107,6 +117,7 @@ enum ContextCommand: String, CaseIterable {
         case .airDrop: "AirDrop"
         case .portLookup: "Look Up Port…"
         case .fileUsage: "Look Up File Usage…"
+        case .hiddenFiles: "Toggle Hidden Files"
         default: "File Information"
         }
         return SharedSettings.localized(key, language: language)
