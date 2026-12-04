@@ -3,7 +3,7 @@
 <key>CFBundleName</key><string>RightMouseMenu Finder Extension</string>
 <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
-<key>CFBundleShortVersionString</key><string>0.3.0</string>
+<key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
 <key>CFBundlePackageType</key><string>XPC!</string>
 <key>CFBundleDisplayName</key><string>$(RMM_DISPLAY_NAME)</string>
 <key>CFBundleVersion</key><string>1</string>

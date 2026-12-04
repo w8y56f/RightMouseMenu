@@ -26,7 +26,7 @@ git log origin/main..HEAD --oneline   # unpushed commits
 
 - Default: the current `MARKETING_VERSION` in `Scripts/generate_project.py` (also mirrored in `project.yml`).
 - If the user asks for a different version, update it in **both** targets in `generate_project.py` (app and
-  extension) and in `project.yml`, run `python3 Scripts/generate_project.py`, then commit and push (step 1 again,
+  extension) and in `project.yml`. The extension plist reads `MARKETING_VERSION` from the build settings. Then run `python3 Scripts/generate_project.py`, then commit and push (step 1 again,
   with approval) before building.
 - Check whether the version already exists on GitHub:
   `gh release view v<version>` and `git ls-remote --tags origin v<version>`.
