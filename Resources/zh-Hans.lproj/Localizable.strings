@@ -149,9 +149,7 @@
 "The process exited." = "进程已退出。";
 "Exit requested. The process is still running." = "已请求退出，进程仍在运行。";
 
-"Toggle Hidden Files" = "切换隐藏文件显示";
-"Show Hidden Files" = "显示隐藏文件";
-"Hide Hidden Files" = "关闭隐藏文件显示";
+"Toggle Hidden Files" = "切换隐藏文件";
 "Finder is unavailable." = "Finder 当前不可用。";
 "Open RightMouseMenu Settings → Permissions to grant Accessibility access for the hidden files menu." = "请打开 RightMouseMenu 的「设置 → 权限」，为隐藏文件菜单授予辅助功能权限。";
 "Could not send the hidden files shortcut to Finder." = "无法向 Finder 发送切换隐藏文件显示的快捷键。";

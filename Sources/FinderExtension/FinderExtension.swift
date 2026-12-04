@@ -60,10 +60,8 @@ final class FinderExtension: FIFinderSync {
                 add(menu, title, "airdrop", context, icon: "airplay.audio", enabled: canAirDrop)
             case .hiddenFiles:
                 guard menuKind == .contextualMenuForContainer else { continue }
-                let visible = FinderHiddenFiles.isVisible
                 let container = MenuContext(directory: target ?? URL(fileURLWithPath: "/"), items: [])
-                add(menu, visible ? "Hide Hidden Files" : "Show Hidden Files",
-                    "toggle-hidden-files", container, icon: visible ? "eye.slash" : "eye")
+                add(menu, title, "toggle-hidden-files", container, icon: "eye")
             case .portLookup:
                 let lookupContext = MenuContext(directory: URL(fileURLWithPath: "/"), items: [])
                 add(menu, title, "port-lookup", lookupContext, icon: "network")

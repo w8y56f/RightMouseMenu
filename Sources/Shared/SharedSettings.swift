@@ -1,4 +1,3 @@
-import CoreFoundation
 import Foundation
 
 public enum SharedSettings {
@@ -33,14 +32,6 @@ extension SharedSettings {
         guard chinese, let url = Bundle.main.url(forResource: "zh-Hans", withExtension: "lproj"),
               let bundle = Bundle(url: url) else { return key }
         return bundle.localizedString(forKey: key, value: key, table: nil)
-    }
-}
-
-enum FinderHiddenFiles {
-    static var isVisible: Bool {
-        let domain = "com.apple.finder" as CFString
-        CFPreferencesAppSynchronize(domain)
-        return CFPreferencesGetAppBooleanValue("AppleShowAllFiles" as CFString, domain, nil)
     }
 }
 
