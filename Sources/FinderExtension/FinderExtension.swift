@@ -160,6 +160,7 @@ final class FinderExtension: FIFinderSync {
             if NSWorkspace.shared.runningApplications.contains(where: { $0.bundleURL == app }) { return }
             let config = NSWorkspace.OpenConfiguration()
             config.activates = false
+            config.arguments = [FinderRequest.launchArgument]
             config.addsToRecentItems = false
             config.allowsRunningApplicationSubstitution = false
             NSWorkspace.shared.openApplication(at: app, configuration: config) { [logger] _, error in

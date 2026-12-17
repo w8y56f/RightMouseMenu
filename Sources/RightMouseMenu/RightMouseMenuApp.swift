@@ -12,6 +12,10 @@ final class MenuRequestReceiver: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // LSUIElement keeps Finder launches out of the Dock until settings appear.
+        if UserDefaults.standard.object(forKey: SettingsRootView.hideDockIconKey) as? Bool == false {
+            NSApp.setActivationPolicy(.regular)
+        }
         updates.start()
         let defaults = SharedSettings.defaults
         for command in ContextCommand.allCases where command.isTab && defaults.object(forKey: command.rawValue) == nil {
@@ -19,13 +23,10 @@ final class MenuRequestReceiver: NSObject, NSApplicationDelegate {
         }
         do { try watchFinderRequests() }
         catch { MenuActions.report(error) }
-        // Launched without the settings window (e.g. by the Finder extension): keep the Dock icon hidden.
-        DispatchQueue.main.async {
-            let hide = UserDefaults.standard.object(forKey: SettingsRootView.hideDockIconKey) as? Bool ?? true
-            if hide, !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain }) {
-                NSApp.setActivationPolicy(.accessory)
-            }
-        }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        sender.modalWindow == nil
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -80,6 +81,7 @@ struct RightMouseMenuApp: App {
                 .frame(minWidth: 720, minHeight: 500)
         }
         .windowResizability(.contentSize)
+        .defaultLaunchBehavior(CommandLine.arguments.contains(FinderRequest.launchArgument) ? .suppressed : .automatic)
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button(String(format: SharedSettings.localized("About %@", language: language), Self.displayName)) {

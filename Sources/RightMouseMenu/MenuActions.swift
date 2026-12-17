@@ -211,6 +211,13 @@ enum MenuActions {
     @discardableResult
     private static func runForegroundModal(_ alert: NSAlert) -> NSApplication.ModalResponse {
         alert.layout()
+        if let input = alert.accessoryView as? NSTextField {
+            RunLoop.main.perform(inModes: [.modalPanel]) {
+                MainActor.assumeIsolated {
+                    _ = input.window?.makeFirstResponder(input)
+                }
+            }
+        }
         return runForegroundModal(for: alert.window, alert.runModal)
     }
 

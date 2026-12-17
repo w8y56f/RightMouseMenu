@@ -522,7 +522,7 @@ fi
 				<key>MARKETING_VERSION</key>
 				<string>1.3.1</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>5</string>
+				<string>6</string>
 				<key>CODE_SIGN_ENTITLEMENTS</key>
 				<string>Config/App.entitlements</string>
 				<key>SWIFT_EMIT_LOC_STRINGS</key>
@@ -583,7 +583,7 @@ fi
 				<key>MARKETING_VERSION</key>
 				<string>1.3.1</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>5</string>
+				<string>6</string>
 				<key>CODE_SIGN_ENTITLEMENTS</key>
 				<string>Config/App.entitlements</string>
 				<key>SWIFT_EMIT_LOC_STRINGS</key>
@@ -647,7 +647,7 @@ fi
 				<key>MARKETING_VERSION</key>
 				<string>1.3.1</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>5</string>
+				<string>6</string>
 				<key>RMM_DISPLAY_NAME</key>
 				<string>RightMouseMenu Dev</string>
 				<key>SWIFT_ACTIVE_COMPILATION_CONDITIONS</key>
@@ -693,7 +693,7 @@ fi
 				<key>MARKETING_VERSION</key>
 				<string>1.3.1</string>
 				<key>CURRENT_PROJECT_VERSION</key>
-				<string>5</string>
+				<string>6</string>
 				<key>RMM_DISPLAY_NAME</key>
 				<string>RightMouseMenu</string>
 				<key>SWIFT_OPTIMIZATION_LEVEL</key>

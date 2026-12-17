@@ -124,6 +124,7 @@ enum LinkSource {
 }
 
 struct FinderRequest: Codable {
+    static let launchArgument = "--finder-request"
     let action: String
     let directory: URL
     let items: [URL]
