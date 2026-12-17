@@ -6,18 +6,16 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <link>https://raw.githubusercontent.com/w8y56f/RightMouseMenu/updates/appcast.xml</link>
     <sparkle:bundleIdentifier>com.stone.rightmousemenu</sparkle:bundleIdentifier>
     <item>
-      <title>RightMouseMenu 1.3.0</title>
-      <pubDate>Wed, 16 Dec 2026 02:41:48 +0000</pubDate>
-      <sparkle:version>4</sparkle:version>
-      <sparkle:shortVersionString>1.3.0</sparkle:shortVersionString>
+      <title>RightMouseMenu 1.3.1</title>
+      <pubDate>Thu, 17 Dec 2026 09:06:47 +0000</pubDate>
+      <sparkle:version>5</sparkle:version>
+      <sparkle:shortVersionString>1.3.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-      <description sparkle:descriptionFormat="plain-text">- Fix duplicate windows when launching iTerm2 or Terminal from Finder. The first session opens in the selected folder.
-- Add guidance for the macOS tab preference under New Terminal here.
-- Center hard link and symbolic link dialogs and bring them above Finder with the filename field focused.</description>
-      <enclosure url="https://github.com/w8y56f/RightMouseMenu/releases/download/v1.3.0/RightMouseMenu-1.3.0-universal.dmg" length="2411418" type="application/octet-stream" sparkle:edSignature="ToqZTvc9uNY522pqfDbYn9hAbzzyEwwoAMshmjIl6VMKyp6VaeMGqXwBbRatVaFceIW6BMfO+zpk2kgocDlqCg=="></enclosure>
+      <description sparkle:descriptionFormat="plain-text">Fix Finder command dialogs occasionally appearing behind Finder windows when the app loses focus.</description>
+      <enclosure url="https://github.com/w8y56f/RightMouseMenu/releases/download/v1.3.1/RightMouseMenu-1.3.1-universal.dmg" length="2416657" type="application/octet-stream" sparkle:edSignature="yTsuGX84XgXu4gbNAK2ODWwpcCqLhaCbOWRmqfr1NX3lYKjg12g1cnBtdt27vOhueORH44FvkQtx+AokbPDHAQ=="></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: AGtqgJHg8Jhag+xh5a1DqYe0M9OEMt9D0HXB4D1yHn/mjmInSsUK9RbxQhDytoC66pk1Ak6nHsCdzgofLA3ZAA==
-length: 1596
+edSignature: DoNOq28ZO44yNYKIR29Wy87gWMPLwt3t51qmghR4xfSK4MBu/8DeZHqXFBNf92gf7CpBeMqrYXNrfWkz1HEdAw==
+length: 1400
 -->
