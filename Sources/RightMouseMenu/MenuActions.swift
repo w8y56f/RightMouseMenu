@@ -214,6 +214,41 @@ enum MenuActions {
         return runForegroundModal(for: alert.window, alert.runModal)
     }
 
+    // AppKit can lower a modal window to normal level when the app resigns active.
+    @MainActor
+    private final class ModalLevelGuard: NSObject {
+        private let window: NSWindow
+        private var timer: Timer?
+
+        init(window: NSWindow) {
+            self.window = window
+            super.init()
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(didResignActive(_:)),
+                name: NSApplication.didResignActiveNotification, object: NSApp
+            )
+        }
+
+        @objc private func didResignActive(_ notification: Notification) {
+            timer?.invalidate()
+            // Let AppKit finish deactivation while runModal is driving the event loop.
+            let check = Timer(timeInterval: 0.1, repeats: false) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let window = self?.window, window.isVisible,
+                          window.level.rawValue < NSWindow.Level.modalPanel.rawValue else { return }
+                    window.level = .modalPanel
+                }
+            }
+            timer = check
+            RunLoop.main.add(check, forMode: .modalPanel)
+        }
+
+        func stop() {
+            NotificationCenter.default.removeObserver(self)
+            timer?.invalidate()
+        }
+    }
+
     @MainActor
     @discardableResult
     private static func runForegroundModal(
@@ -232,7 +267,11 @@ enum MenuActions {
             window.center()
         }
         let previousLevel = window.level
-        defer { window.level = previousLevel }
+        let levelGuard = ModalLevelGuard(window: window)
+        defer {
+            levelGuard.stop()
+            window.level = previousLevel
+        }
         window.level = .modalPanel
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
@@ -240,7 +279,7 @@ enum MenuActions {
             let config = NSWorkspace.OpenConfiguration()
             config.addsToRecentItems = false
             config.allowsRunningApplicationSubstitution = false
-            NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config) { _, error in
+            NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config) { @Sendable _, error in
                 if error != nil { DispatchQueue.main.async { NSApp.activate() } }
             }
         }
